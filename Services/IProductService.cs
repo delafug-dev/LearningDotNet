@@ -12,5 +12,6 @@ namespace LearningDotNet.Services
         Task<Product> UpdateProductAsync(int id, UpdateProductRequest request);
         Task<bool> DeleteProductAsync(int id);
         Task<IEnumerable<Product>> SearchProductsByNameAsync(string name);
+        Task<IEnumerable<Product>> GetAvailableProductsAsync();
     }
 }

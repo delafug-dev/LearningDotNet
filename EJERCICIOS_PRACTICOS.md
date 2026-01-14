@@ -706,22 +706,692 @@ Has creado:
 ✅ Controller
 ✅ Inyección de dependencias
 
-## 🚀 Próximos Pasos (después de completar todo):
+---
+
+# 🧪 EJERCICIOS DE PRUEBA - Probando tu API
+
+Ahora que tienes la API funcionando, vamos a probarla. Asegúrate de que la aplicación esté corriendo:
+
+```bash
+dotnet run
+```
+
+## Ejercicio A: Crear productos (POST)
+
+```powershell
+# Crear un producto básico
+$body = @{
+    name = "Laptop Gaming"
+    description = "Laptop con RTX 4080"
+    price = 1599.99
+    isAvailable = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Post -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Crear otro producto
+$body = @{
+    name = "Mouse Inalambrico"
+    description = "Mouse ergonomico bluetooth"
+    price = 49.99
+    isAvailable = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Post -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Crear un tercero
+$body = @{
+    name = "Teclado Mecanico"
+    description = "Teclado RGB switches Cherry MX"
+    price = 129.99
+    isAvailable = $false
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Post -Body $body -ContentType "application/json"
+```
+
+---
+
+## Ejercicio B: Listar productos (GET)
+
+```powershell
+# Ver todos los productos
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Get
+```
+
+```powershell
+# Ver un producto específico por ID
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/1" -Method Get
+```
+
+```powershell
+# Intentar ver un producto que no existe (debería dar 404)
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/999" -Method Get
+```
+
+---
+
+## Ejercicio C: Buscar productos (GET con query)
+
+```powershell
+# Buscar productos por nombre
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/search?name=Mouse" -Method Get
+```
+
+```powershell
+# Buscar con otro término
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/search?name=Laptop" -Method Get
+```
+
+---
+
+## Ejercicio D: Actualización PARCIAL (PUT)
+
+Esta es la funcionalidad nueva. Puedes actualizar SOLO las propiedades que quieras, las demás mantienen su valor anterior.
+
+```powershell
+# Actualizar SOLO el precio del producto 1
+$body = @{
+    price = 1399.99
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/1" -Method Put -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Actualizar SOLO el nombre y descripción
+$body = @{
+    name = "Laptop Gaming PRO"
+    description = "Laptop gaming con RTX 4090"
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/1" -Method Put -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Actualizar SOLO la disponibilidad
+$body = @{
+    isAvailable = $false
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/2" -Method Put -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Verificar que los cambios se aplicaron
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/1" -Method Get
+```
+
+### ¿Cómo funciona la actualización parcial?
+
+El modelo `UpdateProductRequest` tiene propiedades **nullables**:
+```csharp
+public class UpdateProductRequest
+{
+    public string? Name { get; set; }        // null = no cambiar
+    public string? Description { get; set; } // null = no cambiar
+    public decimal? Price { get; set; }      // null = no cambiar
+    public bool? IsAvailable { get; set; }   // null = no cambiar
+}
+```
+
+En el Service se hace un **merge**:
+```csharp
+if (request.Name != null) existing.Name = request.Name;
+if (request.Price.HasValue) existing.Price = request.Price.Value;
+// Solo actualiza lo que viene con valor
+```
+
+---
+
+## Ejercicio E: Eliminar productos (DELETE)
+
+```powershell
+# Eliminar un producto
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/3" -Method Delete
+```
+
+```powershell
+# Verificar que se eliminó
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Get
+```
+
+```powershell
+# Intentar eliminar uno que no existe (debería dar 404)
+Invoke-RestMethod -Uri "http://localhost:5000/api/products/999" -Method Delete
+```
+
+---
+
+## Ejercicio F: Probar validaciones
+
+```powershell
+# Nombre muy corto (mínimo 3 caracteres) - debería fallar
+$body = @{
+    name = "AB"
+    price = 10
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Post -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Precio negativo - debería fallar
+$body = @{
+    name = "Producto Test"
+    price = -50
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Post -Body $body -ContentType "application/json"
+```
+
+```powershell
+# Sin nombre (campo requerido) - debería fallar
+$body = @{
+    price = 100
+    isAvailable = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/products" -Method Post -Body $body -ContentType "application/json"
+```
+
+---
+
+# 📊 Resumen de Endpoints
+
+| Método | URL | Descripción |
+|--------|-----|-------------|
+| GET | `/api/products` | Listar todos |
+| GET | `/api/products/{id}` | Obtener por ID |
+| GET | `/api/products/search?name=X` | Buscar por nombre |
+| POST | `/api/products` | Crear nuevo |
+| PUT | `/api/products/{id}` | Actualizar (parcial) |
+| DELETE | `/api/products/{id}` | Eliminar |
+
+---
+
+---
+
+# 📚 EJERCICIOS DE APRENDIZAJE - Conceptos de C#/.NET
+
+---
+
+## 🔷 PARTE 1: LINQ (Language Integrated Query)
+
+LINQ es como los Streams de Java pero integrado en el lenguaje.
+
+### Ejercicio L1: Métodos básicos de LINQ
+
+Añade estos métodos a tu `IProductRepository` y `ProductRepository`:
+
+```csharp
+// En IProductRepository.cs añadir:
+Task<IEnumerable<ProductEntity>> GetAvailableProductsAsync();
+Task<IEnumerable<ProductEntity>> GetProductsByPriceRangeAsync(decimal min, decimal max);
+Task<ProductEntity> GetMostExpensiveProductAsync();
+Task<decimal> GetAveragePriceAsync();
+Task<int> CountAvailableProductsAsync();
+```
+
+**Tu tarea**: Implementar en `ProductRepository.cs` usando LINQ:
+
+```csharp
+// Productos disponibles
+public async Task<IEnumerable<ProductEntity>> GetAvailableProductsAsync()
+{
+    return await _context.Products
+        .Where(p => p.IsAvailable)  // Filtrar
+        .ToListAsync();
+}
+
+// Por rango de precio
+public async Task<IEnumerable<ProductEntity>> GetProductsByPriceRangeAsync(decimal min, decimal max)
+{
+    return await _context.Products
+        .Where(p => p.Price >= min && p.Price <= max)
+        .OrderBy(p => p.Price)  // Ordenar ascendente
+        .ToListAsync();
+}
+
+// El más caro
+public async Task<ProductEntity> GetMostExpensiveProductAsync()
+{
+    return await _context.Products
+        .OrderByDescending(p => p.Price)  // Ordenar descendente
+        .FirstOrDefaultAsync();
+}
+
+// Precio promedio
+public async Task<decimal> GetAveragePriceAsync()
+{
+    return await _context.Products
+        .AverageAsync(p => p.Price);
+}
+
+// Contar disponibles
+public async Task<int> CountAvailableProductsAsync()
+{
+    return await _context.Products
+        .CountAsync(p => p.IsAvailable);
+}
+```
+
+### Ejercicio L2: LINQ avanzado - Select y proyecciones
+
+Crea un DTO para resumen de producto:
+
+```csharp
+// Models/ProductSummary.cs
+public class ProductSummary
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public decimal Price { get; set; }
+    public string Status { get; set; }  // "Disponible" o "Agotado"
+}
+```
+
+Implementa en el Repository:
+
+```csharp
+public async Task<IEnumerable<ProductSummary>> GetProductSummariesAsync()
+{
+    return await _context.Products
+        .Select(p => new ProductSummary
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Price = p.Price,
+            Status = p.IsAvailable ? "Disponible" : "Agotado"
+        })
+        .ToListAsync();
+}
+```
+
+### Ejercicio L3: LINQ - GroupBy
+
+```csharp
+// Agrupar productos por disponibilidad y contar
+public async Task<Dictionary<bool, int>> GetProductCountByAvailabilityAsync()
+{
+    return await _context.Products
+        .GroupBy(p => p.IsAvailable)
+        .ToDictionaryAsync(
+            g => g.Key,           // La clave: true/false
+            g => g.Count()        // El valor: cantidad
+        );
+}
+```
+
+### 📋 Referencia rápida LINQ vs Java Streams
+
+| LINQ (C#) | Java Streams | Descripción |
+|-----------|--------------|-------------|
+| `.Where(x => ...)` | `.filter(x -> ...)` | Filtrar |
+| `.Select(x => ...)` | `.map(x -> ...)` | Transformar |
+| `.OrderBy(x => ...)` | `.sorted(...)` | Ordenar asc |
+| `.OrderByDescending()` | `.sorted(reversed())` | Ordenar desc |
+| `.First()` | `.findFirst().get()` | Primer elemento |
+| `.FirstOrDefault()` | `.findFirst().orElse(null)` | Primero o null |
+| `.Any(x => ...)` | `.anyMatch(x -> ...)` | Existe alguno |
+| `.All(x => ...)` | `.allMatch(x -> ...)` | Todos cumplen |
+| `.Count()` | `.count()` | Contar |
+| `.Sum(x => ...)` | `.mapToInt().sum()` | Sumar |
+| `.Average(x => ...)` | `.mapToDouble().average()` | Promedio |
+| `.GroupBy(x => ...)` | `.collect(groupingBy(...))` | Agrupar |
+| `.Take(n)` | `.limit(n)` | Tomar n elementos |
+| `.Skip(n)` | `.skip(n)` | Saltar n elementos |
+| `.Distinct()` | `.distinct()` | Únicos |
+| `.ToList()` | `.collect(toList())` | Convertir a lista |
+
+---
+
+## 🔷 PARTE 2: ASYNC/AWAIT
+
+### Ejercicio A1: Entendiendo async/await
+
+```csharp
+// SÍNCRONO (bloquea el hilo)
+public Product GetProduct(int id)
+{
+    var entity = _context.Products.Find(id);  // Espera bloqueando
+    return MapToDto(entity);
+}
+
+// ASÍNCRONO (no bloquea)
+public async Task<Product> GetProductAsync(int id)
+{
+    var entity = await _context.Products.FindAsync(id);  // Espera sin bloquear
+    return MapToDto(entity);
+}
+```
+
+### Ejercicio A2: Ejecutar tareas en paralelo
+
+Crea un servicio de estadísticas:
+
+```csharp
+// Services/IStatisticsService.cs
+public interface IStatisticsService
+{
+    Task<ProductStatistics> GetStatisticsAsync();
+}
+
+// Models/ProductStatistics.cs
+public class ProductStatistics
+{
+    public int TotalProducts { get; set; }
+    public int AvailableProducts { get; set; }
+    public decimal AveragePrice { get; set; }
+    public decimal MaxPrice { get; set; }
+    public decimal MinPrice { get; set; }
+}
+```
+
+```csharp
+// Services/StatisticsService.cs
+public class StatisticsService : IStatisticsService
+{
+    private readonly AppDbContext _context;
+
+    public StatisticsService(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<ProductStatistics> GetStatisticsAsync()
+    {
+        // Ejecutar todas las consultas EN PARALELO
+        var totalTask = _context.Products.CountAsync();
+        var availableTask = _context.Products.CountAsync(p => p.IsAvailable);
+        var avgTask = _context.Products.AverageAsync(p => p.Price);
+        var maxTask = _context.Products.MaxAsync(p => p.Price);
+        var minTask = _context.Products.MinAsync(p => p.Price);
+
+        // Esperar a que TODAS terminen
+        await Task.WhenAll(totalTask, availableTask, avgTask, maxTask, minTask);
+
+        return new ProductStatistics
+        {
+            TotalProducts = totalTask.Result,
+            AvailableProducts = availableTask.Result,
+            AveragePrice = avgTask.Result,
+            MaxPrice = maxTask.Result,
+            MinPrice = minTask.Result
+        };
+    }
+}
+```
+
+Registra en `Startup.cs`:
+```csharp
+services.AddScoped<IStatisticsService, StatisticsService>();
+```
+
+Añade endpoint en el Controller:
+```csharp
+[HttpGet("statistics")]
+public async Task<ActionResult<ProductStatistics>> GetStatistics()
+{
+    var stats = await _statisticsService.GetStatisticsAsync();
+    return Ok(stats);
+}
+```
+
+### Ejercicio A3: Timeout y cancelación
+
+```csharp
+// Con CancellationToken para poder cancelar operaciones largas
+public async Task<IEnumerable<Product>> GetAllProductsAsync(CancellationToken cancellationToken = default)
+{
+    var entities = await _context.Products
+        .ToListAsync(cancellationToken);  // Se puede cancelar
+    return entities.Select(MapToDto);
+}
+
+// En el controller
+[HttpGet]
+public async Task<ActionResult<IEnumerable<Product>>> GetAll(CancellationToken cancellationToken)
+{
+    var products = await _productService.GetAllProductsAsync(cancellationToken);
+    return Ok(products);
+}
+```
+
+---
+
+## 🔷 PARTE 3: PATRONES Y BUENAS PRÁCTICAS
+
+### Ejercicio P1: Excepciones personalizadas
+
+Crea excepciones específicas para tu dominio:
+
+```csharp
+// Exceptions/NotFoundException.cs
+public class NotFoundException : Exception
+{
+    public NotFoundException(string entityName, object id)
+        : base($"{entityName} con ID {id} no encontrado")
+    {
+        EntityName = entityName;
+        EntityId = id;
+    }
+
+    public string EntityName { get; }
+    public object EntityId { get; }
+}
+
+// Exceptions/ValidationException.cs
+public class ValidationException : Exception
+{
+    public ValidationException(string message) : base(message) { }
+
+    public ValidationException(IDictionary<string, string[]> errors)
+        : base("Error de validación")
+    {
+        Errors = errors;
+    }
+
+    public IDictionary<string, string[]> Errors { get; }
+}
+
+// Exceptions/BusinessException.cs
+public class BusinessException : Exception
+{
+    public BusinessException(string message) : base(message) { }
+}
+```
+
+Úsalas en el Service:
+
+```csharp
+public async Task<Product> GetProductByIdAsync(int id)
+{
+    var entity = await _repository.GetByIdAsync(id);
+
+    if (entity == null)
+        throw new NotFoundException("Product", id);
+
+    return MapToDto(entity);
+}
+
+public async Task<Product> UpdateProductAsync(int id, UpdateProductRequest request)
+{
+    var existing = await _repository.GetByIdAsync(id);
+
+    if (existing == null)
+        throw new NotFoundException("Product", id);
+
+    if (request.Price.HasValue && request.Price.Value <= 0)
+        throw new BusinessException("El precio debe ser mayor a 0");
+
+    // ... resto del código
+}
+```
+
+### Ejercicio P2: Middleware de manejo de errores
+
+Crea un middleware global para manejar excepciones:
+
+```csharp
+// Middleware/ExceptionMiddleware.cs
+using System.Net;
+using System.Text.Json;
+
+public class ExceptionMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public ExceptionMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            await HandleExceptionAsync(context, ex);
+        }
+    }
+
+    private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+    {
+        context.Response.ContentType = "application/json";
+
+        var (statusCode, message) = exception switch
+        {
+            NotFoundException => (HttpStatusCode.NotFound, exception.Message),
+            ValidationException => (HttpStatusCode.BadRequest, exception.Message),
+            BusinessException => (HttpStatusCode.BadRequest, exception.Message),
+            _ => (HttpStatusCode.InternalServerError, "Error interno del servidor")
+        };
+
+        context.Response.StatusCode = (int)statusCode;
+
+        var response = new
+        {
+            error = message,
+            statusCode = (int)statusCode
+        };
+
+        return context.Response.WriteAsync(JsonSerializer.Serialize(response));
+    }
+}
+```
+
+Registra en `Startup.cs` dentro del método `Configure`:
+```csharp
+public void Configure(IApplicationBuilder app)
+{
+    app.UseMiddleware<ExceptionMiddleware>();  // PRIMERO
+
+    app.UseRouting();
+    app.UseEndpoints(endpoints =>
+    {
+        endpoints.MapControllers();
+    });
+}
+```
+
+### Ejercicio P3: DTOs de Request/Response separados
+
+Crea DTOs específicos para cada operación:
+
+```csharp
+// Models/CreateProductRequest.cs
+public class CreateProductRequest
+{
+    [Required(ErrorMessage = "El nombre es requerido")]
+    [StringLength(100, MinimumLength = 3)]
+    public string Name { get; set; }
+
+    [StringLength(500)]
+    public string Description { get; set; }
+
+    [Required]
+    [Range(0.01, 999999.99)]
+    public decimal Price { get; set; }
+
+    public bool IsAvailable { get; set; } = true;
+}
+
+// Models/ProductResponse.cs
+public class ProductResponse
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string Description { get; set; }
+    public decimal Price { get; set; }
+    public string FormattedPrice => $"${Price:N2}";  // Propiedad calculada
+    public bool IsAvailable { get; set; }
+    public string Status => IsAvailable ? "Disponible" : "Agotado";
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+}
+```
+
+### Ejercicio P4: Validaciones con FluentValidation
+
+Instala el paquete:
+```bash
+dotnet add package FluentValidation.AspNetCore
+```
+
+Crea validadores:
+```csharp
+// Validators/CreateProductValidator.cs
+using FluentValidation;
+
+public class CreateProductValidator : AbstractValidator<CreateProductRequest>
+{
+    public CreateProductValidator()
+    {
+        RuleFor(x => x.Name)
+            .NotEmpty().WithMessage("El nombre es requerido")
+            .Length(3, 100).WithMessage("El nombre debe tener entre 3 y 100 caracteres");
+
+        RuleFor(x => x.Price)
+            .GreaterThan(0).WithMessage("El precio debe ser mayor a 0")
+            .LessThan(1000000).WithMessage("El precio es demasiado alto");
+
+        RuleFor(x => x.Description)
+            .MaximumLength(500).WithMessage("La descripción no puede exceder 500 caracteres");
+    }
+}
+```
+
+Registra en `Startup.cs`:
+```csharp
+services.AddControllers()
+    .AddFluentValidation(fv =>
+        fv.RegisterValidatorsFromAssemblyContaining<CreateProductValidator>());
+```
+
+---
+
+## 🎯 RETOS ADICIONALES
+
+1. **Paginación**: Implementa `GetProductsPagedAsync(int page, int pageSize)`
+2. **Soft Delete**: En lugar de eliminar, marca `IsDeleted = true`
+3. **Auditoría**: Añade `CreatedBy`, `UpdatedBy` a las entidades
+4. **Cache**: Implementa cache en memoria para GetAll
+
+---
+
+## 🚀 Próximos Pasos:
 
 1. **Cambiar a base de datos real** (SQL Server o SQLite)
 2. **Agregar migraciones** con `dotnet ef`
 3. **Implementar AutoMapper** para mapeos automáticos
 4. **Agregar Swagger** para documentación
 5. **Implementar testing** con xUnit
-
----
-
-## 💬 ¿Necesitas ayuda?
-
-Si te atascas en algún ejercicio:
-1. Revisa los comentarios y pistas
-2. Mira el archivo `ARQUITECTURA.md` para entender el flujo
-3. Compara con Spring Boot - los conceptos son los mismos
-
-**¡A escribir código! 💻✨**
 

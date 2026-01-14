@@ -12,5 +12,6 @@ namespace LearningDotNet.Repositories
         Task<ProductEntity> UpdateAsync(ProductEntity product);
         Task<bool> DeleteAsync(int id);
         Task<IEnumerable<ProductEntity>> SearchProductsByNameAsync(string name);
+        Task<IEnumerable<ProductEntity>> GetAvailableProductsAsync();
     }
 }

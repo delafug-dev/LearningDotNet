@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using LearningDotNet.Models;
 using LearningDotNet.Services;
@@ -73,6 +74,13 @@ namespace LearningDotNet.Controllers
         public async Task<ActionResult<IEnumerable<Product>>> SearchProducts([FromQuery] string name)
         {
             var products = await _productService.SearchProductsByNameAsync(name);
+            return Ok(products);
+        }
+        
+        [HttpGet("available")]
+        public async Task<ActionResult<IEnumerable<Product>>> GetAvailableProducts()
+        {
+            var products = await _productService.GetAvailableProductsAsync();
             return Ok(products);
         }
 

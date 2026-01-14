@@ -91,6 +91,11 @@ namespace LearningDotNet.Services
             var entities = await _repository.SearchProductsByNameAsync(name);
             return entities.Select(MapToDto);
         }
-        
+
+        public async Task<IEnumerable<Product>> GetAvailableProductsAsync()
+        {
+            var entities = await _repository.GetAvailableProductsAsync();
+            return entities.Select(MapToDto);
+        }
     }
 }

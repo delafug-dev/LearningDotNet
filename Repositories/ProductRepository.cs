@@ -75,5 +75,12 @@ namespace LearningDotNet.Repositories
                 .Where(p => p.Name.Contains(name))
                 .ToListAsync();
         }
+
+        public async Task<IEnumerable<ProductEntity>> GetAvailableProductsAsync()
+        {
+            return await _context.Products
+                .Where(p => p.IsAvailable)
+                .ToListAsync();
+        }
     }
 }
