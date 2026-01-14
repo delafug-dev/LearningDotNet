@@ -316,6 +316,72 @@ namespace LearningDotNet.Repositories
 ### ⚠️ IMPORTANTE:
 Después de `Add`, `Update` o `Remove`, **SIEMPRE** llama a `SaveChangesAsync()`.
 
+### 📌 EJEMPLOS COMPLETOS - Aquí va SaveChangesAsync():
+
+```csharp
+// ✅ CREATE - Necesita SaveChangesAsync()
+public async Task<ProductEntity> CreateAsync(ProductEntity product)
+{
+    await _context.Products.AddAsync(product);
+    await _context.SaveChangesAsync(); // ← AQUÍ
+    return product;
+}
+
+// ✅ UPDATE - Necesita SaveChangesAsync()
+public async Task<ProductEntity> UpdateAsync(ProductEntity product)
+{
+    _context.Products.Update(product);
+    await _context.SaveChangesAsync(); // ← AQUÍ
+    return product;
+}
+
+// ✅ DELETE - Necesita SaveChangesAsync()
+public async Task<bool> DeleteAsync(int id)
+{
+    var product = await _context.Products.FindAsync(id);
+    if (product == null)
+        return false;
+    
+    _context.Products.Remove(product);
+    await _context.SaveChangesAsync(); // ← AQUÍ
+    return true;
+}
+
+// ❌ GET ALL - NO necesita SaveChangesAsync()
+public async Task<IEnumerable<ProductEntity>> GetAllAsync()
+{
+    return await _context.Products.ToListAsync();
+    // NO SaveChangesAsync() porque solo lee
+}
+
+// ❌ GET BY ID - NO necesita SaveChangesAsync()
+public async Task<ProductEntity> GetByIdAsync(int id)
+{
+    return await _context.Products.FindAsync(id);
+    // NO SaveChangesAsync() porque solo lee
+}
+
+// ❌ EXISTS - NO necesita SaveChangesAsync()
+public async Task<bool> ExistsAsync(int id)
+{
+    return await _context.Products.AnyAsync(p => p.Id == id);
+    // NO SaveChangesAsync() porque solo lee
+}
+
+// ❌ SEARCH - NO necesita SaveChangesAsync()
+public async Task<IEnumerable<ProductEntity>> SearchByNameAsync(string name)
+{
+    return await _context.Products
+        .Where(p => p.Name.Contains(name))
+        .ToListAsync();
+    // NO SaveChangesAsync() porque solo lee
+}
+```
+
+### 🎯 Regla Simple:
+- **Operaciones de LECTURA** (GET, EXISTS, SEARCH) → ❌ NO necesitan `SaveChangesAsync()`
+- **Operaciones de ESCRITURA** (CREATE, UPDATE, DELETE) → ✅ SÍ necesitan `SaveChangesAsync()`
+
 ### ✅ Checkpoint:
 ```bash
 dotnet build

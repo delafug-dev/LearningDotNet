@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace LearningDotNet.Models
@@ -20,5 +20,7 @@ namespace LearningDotNet.Models
         public DateTime CreatedAt { get; set; }
         
         public bool IsAvailable { get; set; }
+        
+        public DateTime? UpdatedAt { get; set; }
     }
 }

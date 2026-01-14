@@ -31,6 +31,12 @@ namespace LearningDotNet.Entities
         
         [Required]
         public bool IsAvailable { get; set; }
+
+        public ProductEntity()
+        {
+            CreatedAt = DateTime.UtcNow;
+        }
+        
         
         
     }

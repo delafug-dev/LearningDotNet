@@ -2,10 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using LearningDotNet.Data;
+using LearningDotNet.Repositories;
+using LearningDotNet.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -46,9 +50,18 @@ namespace LearningDotNet
         {
             // Habilita los controladores REST (similar a @RestController en Spring)
             services.AddControllers();
+            
+            // Registrar DBContext con SQL Server
+            services.AddDbContext<AppDbContext>(options =>
+                options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
+            
+            // Registrar Repository (capa de acceso a datos)
+            services.AddScoped<IProductRepository, ProductRepository>();
+            
+            // Registrar Service (capa de lógica de negocio)
+            services.AddScoped<IProductService, ProductService>();
 
             // Aquí puedes añadir más servicios:
-            // services.AddDbContext<MyDbContext>(); // Entity Framework (como JPA/Hibernate)
             // services.AddSwaggerGen(); // Documentación API (como Swagger en Spring)
         }
 
